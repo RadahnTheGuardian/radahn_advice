@@ -1,0 +1,259 @@
+/*
+radahn_tablon
+Copyright (c) 2025 Radahan. All rights reserved.
+Licensed under the Radahan Personal Use License. See LICENSE.
+You may use/modify on your server, but you may NOT redistribute/sell/transfer.
+*/
+
+:root {
+	/* Lado largo A4 (alto en vertical, ancho en horizontal). */
+	--a4-long-side: clamp(260px, 34vh, 420px);
+	/* Lado corto A4 (ancho en vertical, alto en horizontal). */
+	--a4-short-side: calc(var(--a4-long-side) * 210 / 297);
+}
+
+/* --- FUENTES --- */
+.font-marker { font-family: 'Permanent Marker', cursive; }
+.font-hand { font-family: 'Kalam', cursive; }
+.font-typewriter { font-family: 'Courier Prime', monospace; }
+.font-hud { font-family: 'Oswald', sans-serif; }
+.font-ui { font-family: 'Roboto', sans-serif; }
+
+/* --- TAMAÑOS UNIFICADOS (A4) --- */
+.sheet-a4-vertical {
+	width: var(--a4-short-side);
+	height: var(--a4-long-side);
+	flex: 0 0 auto;
+}
+
+.sheet-a4-horizontal {
+	width: var(--a4-long-side);
+	height: var(--a4-short-side);
+	flex: 0 0 auto;
+}
+
+/* --- TEXTURAS --- */
+.wood-frame {
+	background-color: #3e2723;
+	border: 24px solid #281510;
+	border-image: url('/web/img/wood-frame.jpg') 30 round;
+	box-shadow: inset 0 0 100px rgba(0,0,0,0.9), 0 30px 60px rgba(0,0,0,0.7);
+	position: relative;
+}
+
+.cork-texture {
+	background-color: #7b4b32;
+	background-image: url('/web/img/background.jpeg');
+	background-repeat: repeat;
+	background-size: 400px;
+}
+
+/* --- PAPELES --- */
+.paper-base {
+	background-color: #fdfbf7;
+	background-image: url('https://www.transparenttextures.com/patterns/cream-paper.png');
+	box-shadow: 2px 4px 8px rgba(0,0,0,0.2);
+	transition: transform 0.2s ease, box-shadow 0.2s ease;
+	position: relative;
+}
+
+.paper-interactive:hover {
+	z-index: 50;
+	transform: scale(1.05) rotate(0deg) !important;
+	box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+}
+
+/* En hover el papel escala: el pin no debe moverse (si no, se nota raro).
+   Solo elevamos el z-index para que quede por encima del papel. */
+.paper-interactive:hover .pin {
+	z-index: 60;
+}
+
+/* --- CHINCHE (PIN) --- */
+.pin {
+	width: 12px;
+	height: 12px;
+	position: absolute;
+	top: 8px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 25;
+	border-radius: 9999px;
+	--pin-hi: rgba(255, 255, 255, 0.95);
+	--pin-mid: rgba(220, 220, 220, 0.95);
+	--pin-lo: rgba(120, 120, 120, 0.95);
+	background: radial-gradient(circle at 30% 30%, var(--pin-hi), var(--pin-mid) 35%, var(--pin-lo) 100%);
+	box-shadow: 0 2px 3px rgba(0,0,0,0.25);
+	border: 1px solid rgba(0,0,0,0.2);
+	pointer-events: none;
+}
+
+.pin::after {
+	content: none;
+}
+
+/* Variantes de color */
+.pin--red {
+	--pin-mid: rgba(255, 120, 120, 0.95);
+	--pin-lo: rgba(160, 30, 30, 0.95);
+}
+
+.pin--blue {
+	--pin-mid: rgba(120, 180, 255, 0.95);
+	--pin-lo: rgba(25, 75, 160, 0.95);
+}
+
+.pin--green {
+	--pin-mid: rgba(130, 230, 170, 0.95);
+	--pin-lo: rgba(25, 130, 70, 0.95);
+}
+
+.pin--yellow {
+	--pin-mid: rgba(255, 220, 120, 0.95);
+	--pin-lo: rgba(170, 120, 20, 0.95);
+}
+
+/* Compat: si queda algún markup viejo de cinta, ocultarlo */
+.tape { display: none; }
+
+/* --- SLOT VACÍO --- */
+.slot-empty {
+	border: 2px dashed rgba(255, 255, 255, 0.5);
+	background-color: rgba(0, 0, 0, 0.15);
+	backdrop-filter: blur(2px);
+	transition: all 0.3s ease;
+	box-shadow: inset 0 0 10px rgba(0,0,0,0.3);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.slot-empty:hover {
+	border-color: rgba(255, 255, 255, 0.9);
+	background-color: rgba(0, 0, 0, 0.3);
+	transform: scale(1.05);
+	box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+}
+
+/* --- ANIMACIONES --- */
+@keyframes slideUp {
+	from { transform: translateY(100vh); opacity: 0; }
+	to { transform: translateY(0); opacity: 1; }
+}
+
+.animate-enter {
+	animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* --- ADMIN PANEL (nui_interface-like) --- */
+#admin-app-container {
+	display: none;
+	opacity: 0;
+	transform: scale(0.95);
+	transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+#admin-app-container.visible {
+	display: flex;
+	opacity: 1;
+	transform: scale(1);
+}
+
+.admin-tab-content {
+	display: none;
+	height: 100%;
+	flex-direction: column;
+	animation: fadeIn 0.4s ease-out;
+}
+
+.admin-tab-content.active {
+	display: flex;
+}
+
+.status-btn {
+	background-color: #1f2937;
+	color: #9ca3af;
+	transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+	border: 1px solid transparent;
+}
+
+.status-btn:hover {
+	filter: brightness(1.1);
+	transform: translateY(-1px);
+}
+
+.status-btn:active {
+	transform: translateY(0);
+	filter: brightness(0.9);
+}
+
+.status-btn.active.allowed {
+	background: #16a34a;
+	color: white;
+	box-shadow: 0 4px 12px rgba(22, 163, 74, 0.3);
+	border-color: #4ade80;
+}
+
+.status-btn.active.vip {
+	background: #ca8a04;
+	color: white;
+	box-shadow: 0 4px 12px rgba(202, 138, 4, 0.3);
+	border-color: #facc15;
+}
+
+.status-btn.active.denied {
+	background: #dc2626;
+	color: white;
+	box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3);
+	border-color: #f87171;
+}
+
+/* --- Radahn Advice theme helpers (copiados de nui_interface.html) --- */
+#admin-root {
+	background-color: rgba(0, 0, 0, 0.65);
+	/* Sin patrón de puntos: no debe verse en zonas transparentes */
+	background-image: none;
+}
+
+.bg-radahn-accent {
+	--tw-bg-opacity: 1;
+	background-color: rgb(220 38 38 / var(--tw-bg-opacity, 1));
+}
+
+.bg-radahn-bg {
+	--tw-bg-opacity: 1;
+	background-color: rgb(26 26 26 / var(--tw-bg-opacity, 1));
+}
+
+.bg-radahn-surface {
+	--tw-bg-opacity: 1;
+	background-color: rgb(38 38 38 / var(--tw-bg-opacity, 1));
+}
+
+.bg-radahn-surface\/80 {
+	background-color: rgb(38 38 38 / 0.8);
+}
+
+.bg-radahn-surface\/40 {
+	background-color: rgb(38 38 38 / 0.4);
+}
+
+.text-radahn-accent {
+	--tw-text-opacity: 1;
+	color: rgb(220 38 38 / var(--tw-text-opacity, 1));
+}
+
+.text-radahn-muted {
+	--tw-text-opacity: 1;
+	color: rgb(156 163 175 / var(--tw-text-opacity, 1));
+}
+
+.hover\:bg-radahn-hover:hover {
+	--tw-bg-opacity: 1;
+	background-color: rgb(185 28 28 / var(--tw-bg-opacity, 1));
+}
+
+.hover\:bg-radahn-surface:hover {
+	--tw-bg-opacity: 1;
+	background-color: rgb(38 38 38 / var(--tw-bg-opacity, 1));
+}

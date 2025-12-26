@@ -1,0 +1,56 @@
+<!--
+radahn_tablon
+Copyright (c) 2025 Radahan. All rights reserved.
+Licensed under the Radahan Personal Use License. See LICENSE.
+You may use/modify on your server, but you may NOT redistribute/sell/transfer.
+-->
+
+<html lang="es">
+
+<head>
+
+
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>Tablón RP - Ajuste Final de Tamaño</title>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Permanent+Marker&amp;family=Kalam:wght@300;400;700&amp;family=Courier+Prime:wght@400;700&amp;family=Oswald:wght@400;600&amp;family=Roboto:wght@400;500&amp;display=swap"
+        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,1,0"
+        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&amp;display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        radahn: {
+                            bg: '#1a1a1a',
+                            surface: '#262626',
+                            accent: '#dc2626',
+                            hover: '#b91c1c',
+                            text: '#f3f4f6',
+                            muted: '#9ca3af'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="styles.css" rel="stylesheet">
+    <link href="tailwind.css" rel="stylesheet">
+</head>
+
+<body class="bg-transparent h-screen w-screen overflow-hidden font-ui select-none">
+    <div class="relative z-50 h-full w-full pointer-events-none" id="ui-container"></div>
+
+    <script src="script.js"></script>
+
+
+</body>
+
+</html>

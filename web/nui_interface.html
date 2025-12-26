@@ -1,0 +1,1826 @@
+<!--
+radahn_tablon
+Copyright (c) 2025 Radahan. All rights reserved.
+Licensed under the Radahan Personal Use License. See LICENSE.
+You may use/modify on your server, but you may NOT redistribute/sell/transfer.
+-->
+
+<html lang="es">
+
+<head>
+
+
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radahn Advice NUI</title>
+    <!-- Dependencias externas -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,1,0"
+        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&amp;display=swap" rel="stylesheet">
+
+    <!-- Configuración Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        radahn: {
+                            bg: '#1a1a1a',
+                            surface: '#262626',
+                            accent: '#dc2626',
+                            hover: '#b91c1c',
+                            text: '#f3f4f6',
+                            muted: '#9ca3af'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- ESTILOS (style.css) -->
+    <style>
+        body {
+            background-color: transparent;
+            /* Importante para FiveM */
+            background-image: radial-gradient(#333 1px, transparent 1px);
+            background-size: 20px 20px;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            user-select: none;
+            margin: 0;
+        }
+
+        /* Contenedor principal de la APP */
+        #app-container {
+            display: none;
+            opacity: 0;
+            transform: scale(0.95);
+            transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 10;
+        }
+
+        #app-container.visible {
+            display: flex;
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* Scrollbar */
+        .custom-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .custom-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #4b5563;
+            border-radius: 10px;
+        }
+
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #dc2626;
+        }
+
+        /* Tabs Animation */
+        .tab-content {
+            display: none;
+            height: 100%;
+            flex-direction: column;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .tab-content.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Botones Estado */
+        .status-btn {
+            background-color: #1f2937;
+            color: #9ca3af;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid transparent;
+        }
+
+        .status-btn:hover {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+        }
+
+        .status-btn:active {
+            transform: translateY(0);
+            filter: brightness(0.9);
+        }
+
+        .status-btn.active.allowed {
+            background: #16a34a;
+            color: white;
+            box-shadow: 0 4px 12px rgba(22, 163, 74, 0.3);
+            border-color: #4ade80;
+        }
+
+        .status-btn.active.vip {
+            background: #ca8a04;
+            color: white;
+            box-shadow: 0 4px 12px rgba(202, 138, 4, 0.3);
+            border-color: #facc15;
+        }
+
+        .status-btn.active.denied {
+            background: #dc2626;
+            color: white;
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3);
+            border-color: #f87171;
+        }
+
+        /* DEV TOOLS STYLES */
+        #dev-tools {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 9999;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            color: white;
+            font-family: 'Inter', sans-serif;
+            width: 280px;
+            transition: transform 0.3s ease;
+        }
+
+        #dev-tools h4 {
+            margin: 0 0 12px 0;
+            font-size: 14px;
+            color: #9ca3af;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 800;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 8px;
+        }
+
+        .dev-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            border: none;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: white;
+        }
+
+        .btn-toggle {
+            background: #2563eb;
+        }
+
+        .btn-toggle:hover {
+            background: #1d4ed8;
+        }
+
+        .btn-download {
+            background: #059669;
+        }
+
+        .btn-download:hover {
+            background: #047857;
+        }
+
+        .dev-status {
+            font-size: 10px;
+            color: #6b7280;
+            margin-top: 8px;
+            text-align: center;
+            font-family: monospace;
+        }
+
+        .minimized #dev-content {
+            display: none;
+        }
+
+        .minimized {
+            width: auto;
+            padding: 8px;
+        }
+
+        #minimize-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            cursor: pointer;
+            color: #9ca3af;
+        }
+
+        #minimize-btn:hover {
+            color: white;
+        }
+    </style>
+    <style>
+        *,
+        ::before,
+        ::after {
+            --tw-border-spacing-x: 0;
+            --tw-border-spacing-y: 0;
+            --tw-translate-x: 0;
+            --tw-translate-y: 0;
+            --tw-rotate: 0;
+            --tw-skew-x: 0;
+            --tw-skew-y: 0;
+            --tw-scale-x: 1;
+            --tw-scale-y: 1;
+            --tw-pan-x: ;
+            --tw-pan-y: ;
+            --tw-pinch-zoom: ;
+            --tw-scroll-snap-strictness: proximity;
+            --tw-gradient-from-position: ;
+            --tw-gradient-via-position: ;
+            --tw-gradient-to-position: ;
+            --tw-ordinal: ;
+            --tw-slashed-zero: ;
+            --tw-numeric-figure: ;
+            --tw-numeric-spacing: ;
+            --tw-numeric-fraction: ;
+            --tw-ring-inset: ;
+            --tw-ring-offset-width: 0px;
+            --tw-ring-offset-color: #fff;
+            --tw-ring-color: rgb(59 130 246 / 0.5);
+            --tw-ring-offset-shadow: 0 0 #0000;
+            --tw-ring-shadow: 0 0 #0000;
+            --tw-shadow: 0 0 #0000;
+            --tw-shadow-colored: 0 0 #0000;
+            --tw-blur: ;
+            --tw-brightness: ;
+            --tw-contrast: ;
+            --tw-grayscale: ;
+            --tw-hue-rotate: ;
+            --tw-invert: ;
+            --tw-saturate: ;
+            --tw-sepia: ;
+            --tw-drop-shadow: ;
+            --tw-backdrop-blur: ;
+            --tw-backdrop-brightness: ;
+            --tw-backdrop-contrast: ;
+            --tw-backdrop-grayscale: ;
+            --tw-backdrop-hue-rotate: ;
+            --tw-backdrop-invert: ;
+            --tw-backdrop-opacity: ;
+            --tw-backdrop-saturate: ;
+            --tw-backdrop-sepia: ;
+            --tw-contain-size: ;
+            --tw-contain-layout: ;
+            --tw-contain-paint: ;
+            --tw-contain-style:
+        }
+
+        ::backdrop {
+            --tw-border-spacing-x: 0;
+            --tw-border-spacing-y: 0;
+            --tw-translate-x: 0;
+            --tw-translate-y: 0;
+            --tw-rotate: 0;
+            --tw-skew-x: 0;
+            --tw-skew-y: 0;
+            --tw-scale-x: 1;
+            --tw-scale-y: 1;
+            --tw-pan-x: ;
+            --tw-pan-y: ;
+            --tw-pinch-zoom: ;
+            --tw-scroll-snap-strictness: proximity;
+            --tw-gradient-from-position: ;
+            --tw-gradient-via-position: ;
+            --tw-gradient-to-position: ;
+            --tw-ordinal: ;
+            --tw-slashed-zero: ;
+            --tw-numeric-figure: ;
+            --tw-numeric-spacing: ;
+            --tw-numeric-fraction: ;
+            --tw-ring-inset: ;
+            --tw-ring-offset-width: 0px;
+            --tw-ring-offset-color: #fff;
+            --tw-ring-color: rgb(59 130 246 / 0.5);
+            --tw-ring-offset-shadow: 0 0 #0000;
+            --tw-ring-shadow: 0 0 #0000;
+            --tw-shadow: 0 0 #0000;
+            --tw-shadow-colored: 0 0 #0000;
+            --tw-blur: ;
+            --tw-brightness: ;
+            --tw-contrast: ;
+            --tw-grayscale: ;
+            --tw-hue-rotate: ;
+            --tw-invert: ;
+            --tw-saturate: ;
+            --tw-sepia: ;
+            --tw-drop-shadow: ;
+            --tw-backdrop-blur: ;
+            --tw-backdrop-brightness: ;
+            --tw-backdrop-contrast: ;
+            --tw-backdrop-grayscale: ;
+            --tw-backdrop-hue-rotate: ;
+            --tw-backdrop-invert: ;
+            --tw-backdrop-opacity: ;
+            --tw-backdrop-saturate: ;
+            --tw-backdrop-sepia: ;
+            --tw-contain-size: ;
+            --tw-contain-layout: ;
+            --tw-contain-paint: ;
+            --tw-contain-style:
+        }
+
+        /* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */
+        *,
+        ::after,
+        ::before {
+            box-sizing: border-box;
+            border-width: 0;
+            border-style: solid;
+            border-color: #e5e7eb
+        }
+
+        ::after,
+        ::before {
+            --tw-content: ''
+        }
+
+        :host,
+        html {
+            line-height: 1.5;
+            -webkit-text-size-adjust: 100%;
+            -moz-tab-size: 4;
+            tab-size: 4;
+            font-family: Inter, sans-serif;
+            font-feature-settings: normal;
+            font-variation-settings: normal;
+            -webkit-tap-highlight-color: transparent
+        }
+
+        body {
+            margin: 0;
+            line-height: inherit
+        }
+
+        hr {
+            height: 0;
+            color: inherit;
+            border-top-width: 1px
+        }
+
+        abbr:where([title]) {
+            -webkit-text-decoration: underline dotted;
+            text-decoration: underline dotted
+        }
+
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6 {
+            font-size: inherit;
+            font-weight: inherit
+        }
+
+        a {
+            color: inherit;
+            text-decoration: inherit
+        }
+
+        b,
+        strong {
+            font-weight: bolder
+        }
+
+        code,
+        kbd,
+        pre,
+        samp {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            font-feature-settings: normal;
+            font-variation-settings: normal;
+            font-size: 1em
+        }
+
+        small {
+            font-size: 80%
+        }
+
+        sub,
+        sup {
+            font-size: 75%;
+            line-height: 0;
+            position: relative;
+            vertical-align: baseline
+        }
+
+        sub {
+            bottom: -.25em
+        }
+
+        sup {
+            top: -.5em
+        }
+
+        table {
+            text-indent: 0;
+            border-color: inherit;
+            border-collapse: collapse
+        }
+
+        button,
+        input,
+        optgroup,
+        select,
+        textarea {
+            font-family: inherit;
+            font-feature-settings: inherit;
+            font-variation-settings: inherit;
+            font-size: 100%;
+            font-weight: inherit;
+            line-height: inherit;
+            letter-spacing: inherit;
+            color: inherit;
+            margin: 0;
+            padding: 0
+        }
+
+        button,
+        select {
+            text-transform: none
+        }
+
+        button,
+        input:where([type=button]),
+        input:where([type=reset]),
+        input:where([type=submit]) {
+            -webkit-appearance: button;
+            background-color: transparent;
+            background-image: none
+        }
+
+        :-moz-focusring {
+            outline: auto
+        }
+
+        :-moz-ui-invalid {
+            box-shadow: none
+        }
+
+        progress {
+            vertical-align: baseline
+        }
+
+        ::-webkit-inner-spin-button,
+        ::-webkit-outer-spin-button {
+            height: auto
+        }
+
+        [type=search] {
+            -webkit-appearance: textfield;
+            outline-offset: -2px
+        }
+
+        ::-webkit-search-decoration {
+            -webkit-appearance: none
+        }
+
+        ::-webkit-file-upload-button {
+            -webkit-appearance: button;
+            font: inherit
+        }
+
+        summary {
+            display: list-item
+        }
+
+        blockquote,
+        dd,
+        dl,
+        figure,
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6,
+        hr,
+        p,
+        pre {
+            margin: 0
+        }
+
+        fieldset {
+            margin: 0;
+            padding: 0
+        }
+
+        legend {
+            padding: 0
+        }
+
+        menu,
+        ol,
+        ul {
+            list-style: none;
+            margin: 0;
+            padding: 0
+        }
+
+        dialog {
+            padding: 0
+        }
+
+        textarea {
+            resize: vertical
+        }
+
+        input::placeholder,
+        textarea::placeholder {
+            opacity: 1;
+            color: #9ca3af
+        }
+
+        [role=button],
+        button {
+            cursor: pointer
+        }
+
+        :disabled {
+            cursor: default
+        }
+
+        audio,
+        canvas,
+        embed,
+        iframe,
+        img,
+        object,
+        svg,
+        video {
+            display: block;
+            vertical-align: middle
+        }
+
+        img,
+        video {
+            max-width: 100%;
+            height: auto
+        }
+
+        [hidden]:where(:not([hidden=until-found])) {
+            display: none
+        }
+
+        .pointer-events-none {
+            pointer-events: none
+        }
+
+        .absolute {
+            position: absolute
+        }
+
+        .relative {
+            position: relative
+        }
+
+
+
+        .left-3 {
+            left: 0.75rem
+        }
+
+        .right-0 {
+            right: 0px
+        }
+
+        .right-3 {
+            right: 0.75rem
+        }
+
+        .top-0 {
+            top: 0px
+        }
+
+        .top-2\.5 {
+            top: 0.625rem
+        }
+
+        .top-3 {
+            top: 0.75rem
+        }
+
+        .z-10 {
+            z-index: 10
+        }
+
+        .z-20 {
+            z-index: 20
+        }
+
+        .z-50 {
+            z-index: 50
+        }
+
+        .col-span-2 {
+            grid-column: span 2 / span 2
+        }
+
+        .col-span-5 {
+            grid-column: span 5 / span 5
+        }
+
+        .-mr-4 {
+            margin-right: -1rem
+        }
+
+        .-mt-4 {
+            margin-top: -1rem
+        }
+
+        .mb-1 {
+            margin-bottom: 0.25rem
+        }
+
+        .mb-1\.5 {
+            margin-bottom: 0.375rem
+        }
+
+        .mb-2 {
+            margin-bottom: 0.5rem
+        }
+
+        .mb-4 {
+            margin-bottom: 1rem
+        }
+
+        .mb-5 {
+            margin-bottom: 1.25rem
+        }
+
+        .mb-6 {
+            margin-bottom: 1.5rem
+        }
+
+        .mt-1 {
+            margin-top: 0.25rem
+        }
+
+        .mt-3 {
+            margin-top: 0.75rem
+        }
+
+        .mt-8 {
+            margin-top: 2rem
+        }
+
+        .block {
+            display: block
+        }
+
+        .flex {
+            display: flex
+        }
+
+        .grid {
+            display: grid
+        }
+
+        .h-10 {
+            height: 2.5rem
+        }
+
+        .h-24 {
+            height: 6rem
+        }
+
+        .h-8 {
+            height: 2rem
+        }
+
+        .h-\[650px\] {
+            height: 650px
+        }
+
+        .w-1\/2 {
+            width: 50%
+        }
+
+        .w-10 {
+            width: 2.5rem
+        }
+
+        .w-24 {
+            width: 6rem
+        }
+
+        .w-96 {
+            width: 24rem
+        }
+
+        .w-\[1px\] {
+            width: 1px
+        }
+
+        .w-\[950px\] {
+            width: 950px
+        }
+
+        .w-full {
+            width: 100%
+        }
+
+        .flex-1 {
+            flex: 1 1 0%
+        }
+
+        .shrink-0 {
+            flex-shrink: 0
+        }
+
+        .scale-95 {
+            --tw-scale-x: .95;
+            --tw-scale-y: .95;
+            transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))
+        }
+
+        .transform {
+            transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))
+        }
+
+        .select-none {
+            -webkit-user-select: none;
+            user-select: none
+        }
+
+        .grid-cols-12 {
+            grid-template-columns: repeat(12, minmax(0, 1fr))
+        }
+
+        .flex-col {
+            flex-direction: column
+        }
+
+        .items-start {
+            align-items: flex-start
+        }
+
+        .items-center {
+            align-items: center
+        }
+
+        .justify-end {
+            justify-content: flex-end
+        }
+
+        .justify-center {
+            justify-content: center
+        }
+
+        .justify-between {
+            justify-content: space-between
+        }
+
+        .gap-1 {
+            gap: 0.25rem
+        }
+
+        .gap-2 {
+            gap: 0.5rem
+        }
+
+        .gap-3 {
+            gap: 0.75rem
+        }
+
+        .gap-4 {
+            gap: 1rem
+        }
+
+        .space-y-2> :not([hidden])~ :not([hidden]) {
+            --tw-space-y-reverse: 0;
+            margin-top: calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));
+            margin-bottom: calc(0.5rem * var(--tw-space-y-reverse))
+        }
+
+        .space-y-3> :not([hidden])~ :not([hidden]) {
+            --tw-space-y-reverse: 0;
+            margin-top: calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));
+            margin-bottom: calc(0.75rem * var(--tw-space-y-reverse))
+        }
+
+        .space-y-5> :not([hidden])~ :not([hidden]) {
+            --tw-space-y-reverse: 0;
+            margin-top: calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));
+            margin-bottom: calc(1.25rem * var(--tw-space-y-reverse))
+        }
+
+        .overflow-hidden {
+            overflow: hidden
+        }
+
+        .overflow-y-auto {
+            overflow-y: auto
+        }
+
+        .rounded-2xl {
+            border-radius: 1rem
+        }
+
+        .rounded-full {
+            border-radius: 9999px
+        }
+
+        .rounded-lg {
+            border-radius: 0.5rem
+        }
+
+        .rounded-md {
+            border-radius: 0.375rem
+        }
+
+        .rounded-xl {
+            border-radius: 0.75rem
+        }
+
+        .rounded-t-2xl {
+            border-top-left-radius: 1rem;
+            border-top-right-radius: 1rem
+        }
+
+        .rounded-t-lg {
+            border-top-left-radius: 0.5rem;
+            border-top-right-radius: 0.5rem
+        }
+
+        .border {
+            border-width: 1px
+        }
+
+        .border-b {
+            border-bottom-width: 1px
+        }
+
+        .border-t {
+            border-top-width: 1px
+        }
+
+        .border-gray-700 {
+            --tw-border-opacity: 1;
+            border-color: rgb(55 65 81 / var(--tw-border-opacity, 1))
+        }
+
+        .border-gray-700\/50 {
+            border-color: rgb(55 65 81 / 0.5)
+        }
+
+        .border-gray-800 {
+            --tw-border-opacity: 1;
+            border-color: rgb(31 41 55 / var(--tw-border-opacity, 1))
+        }
+
+        .border-red-500 {
+            --tw-border-opacity: 1;
+            border-color: rgb(239 68 68 / var(--tw-border-opacity, 1))
+        }
+
+        .bg-black\/80 {
+            background-color: rgb(0 0 0 / 0.8)
+        }
+
+        .bg-gray-700 {
+            --tw-bg-opacity: 1;
+            background-color: rgb(55 65 81 / var(--tw-bg-opacity, 1))
+        }
+
+        .bg-gray-800 {
+            --tw-bg-opacity: 1;
+            background-color: rgb(31 41 55 / var(--tw-bg-opacity, 1))
+        }
+
+        .bg-gray-900 {
+            --tw-bg-opacity: 1;
+            background-color: rgb(17 24 39 / var(--tw-bg-opacity, 1))
+        }
+
+        .bg-gray-900\/20 {
+            background-color: rgb(17 24 39 / 0.2)
+        }
+
+        .bg-gray-900\/40 {
+            background-color: rgb(17 24 39 / 0.4)
+        }
+
+        .bg-gray-900\/80 {
+            background-color: rgb(17 24 39 / 0.8)
+        }
+
+        .bg-radahn-accent {
+            --tw-bg-opacity: 1;
+            background-color: rgb(220 38 38 / var(--tw-bg-opacity, 1))
+        }
+
+        .bg-radahn-bg {
+            --tw-bg-opacity: 1;
+            background-color: rgb(26 26 26 / var(--tw-bg-opacity, 1))
+        }
+
+        .bg-radahn-surface {
+            --tw-bg-opacity: 1;
+            background-color: rgb(38 38 38 / var(--tw-bg-opacity, 1))
+        }
+
+        .bg-radahn-surface\/80 {
+            background-color: rgb(38 38 38 / 0.8)
+        }
+
+        .p-1 {
+            padding: 0.25rem
+        }
+
+        .p-1\.5 {
+            padding: 0.375rem
+        }
+
+        .p-3 {
+            padding: 0.75rem
+        }
+
+        .p-6 {
+            padding: 1.5rem
+        }
+
+        .p-8 {
+            padding: 2rem
+        }
+
+        .px-4 {
+            padding-left: 1rem;
+            padding-right: 1rem
+        }
+
+        .px-5 {
+            padding-left: 1.25rem;
+            padding-right: 1.25rem
+        }
+
+        .px-6 {
+            padding-left: 1.5rem;
+            padding-right: 1.5rem
+        }
+
+        .py-2 {
+            padding-top: 0.5rem;
+            padding-bottom: 0.5rem
+        }
+
+        .py-2\.5 {
+            padding-top: 0.625rem;
+            padding-bottom: 0.625rem
+        }
+
+        .py-3 {
+            padding-top: 0.75rem;
+            padding-bottom: 0.75rem
+        }
+
+        .pb-2 {
+            padding-bottom: 0.5rem
+        }
+
+        .pl-1 {
+            padding-left: 0.25rem
+        }
+
+        .pl-2 {
+            padding-left: 0.5rem
+        }
+
+        .pl-9 {
+            padding-left: 2.25rem
+        }
+
+        .pr-10 {
+            padding-right: 2.5rem
+        }
+
+        .pr-2 {
+            padding-right: 0.5rem
+        }
+
+        .pr-4 {
+            padding-right: 1rem
+        }
+
+        .pt-4 {
+            padding-top: 1rem
+        }
+
+        .text-center {
+            text-align: center
+        }
+
+        .text-right {
+            text-align: right
+        }
+
+        .font-mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace
+        }
+
+        .text-2xl {
+            font-size: 1.5rem;
+            line-height: 2rem
+        }
+
+        .text-3xl {
+            font-size: 1.875rem;
+            line-height: 2.25rem
+        }
+
+        .text-\[10px\] {
+            font-size: 10px
+        }
+
+        .text-base {
+            font-size: 1rem;
+            line-height: 1.5rem
+        }
+
+        .text-lg {
+            font-size: 1.125rem;
+            line-height: 1.75rem
+        }
+
+        .text-sm {
+            font-size: 0.875rem;
+            line-height: 1.25rem
+        }
+
+        .text-xl {
+            font-size: 1.25rem;
+            line-height: 1.75rem
+        }
+
+        .text-xs {
+            font-size: 0.75rem;
+            line-height: 1rem
+        }
+
+        .font-bold {
+            font-weight: 700
+        }
+
+        .font-extrabold {
+            font-weight: 800
+        }
+
+        .font-semibold {
+            font-weight: 600
+        }
+
+        .uppercase {
+            text-transform: uppercase
+        }
+
+        .leading-tight {
+            line-height: 1.25
+        }
+
+        .tracking-tight {
+            letter-spacing: -0.025em
+        }
+
+        .tracking-wide {
+            letter-spacing: 0.025em
+        }
+
+        .tracking-wider {
+            letter-spacing: 0.05em
+        }
+
+        .tracking-widest {
+            letter-spacing: 0.1em
+        }
+
+        .text-gray-300 {
+            --tw-text-opacity: 1;
+            color: rgb(209 213 219 / var(--tw-text-opacity, 1))
+        }
+
+        .text-gray-500 {
+            --tw-text-opacity: 1;
+            color: rgb(107 114 128 / var(--tw-text-opacity, 1))
+        }
+
+        .text-radahn-accent {
+            --tw-text-opacity: 1;
+            color: rgb(220 38 38 / var(--tw-text-opacity, 1))
+        }
+
+        .text-radahn-muted {
+            --tw-text-opacity: 1;
+            color: rgb(156 163 175 / var(--tw-text-opacity, 1))
+        }
+
+        .text-white {
+            --tw-text-opacity: 1;
+            color: rgb(255 255 255 / var(--tw-text-opacity, 1))
+        }
+
+        .placeholder-gray-600::placeholder {
+            --tw-placeholder-opacity: 1;
+            color: rgb(75 85 99 / var(--tw-placeholder-opacity, 1))
+        }
+
+        .opacity-0 {
+            opacity: 0
+        }
+
+        .opacity-10 {
+            opacity: 0.1
+        }
+
+        .opacity-70 {
+            opacity: 0.7
+        }
+
+        .shadow-2xl {
+            --tw-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+            --tw-shadow-colored: 0 25px 50px -12px var(--tw-shadow-color);
+            box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)
+        }
+
+        .shadow-inner {
+            --tw-shadow: inset 0 2px 4px 0 rgb(0 0 0 / 0.05);
+            --tw-shadow-colored: inset 0 2px 4px 0 var(--tw-shadow-color);
+            box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)
+        }
+
+        .shadow-lg {
+            --tw-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            --tw-shadow-colored: 0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);
+            box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)
+        }
+
+        .shadow-red-900\/20 {
+            --tw-shadow-color: rgb(127 29 29 / 0.2);
+            --tw-shadow: var(--tw-shadow-colored)
+        }
+
+        .ring-1 {
+            --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+            --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+            box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)
+        }
+
+        .ring-white\/5 {
+            --tw-ring-color: rgb(255 255 255 / 0.05)
+        }
+
+        .blur-2xl {
+            --tw-blur: blur(40px);
+            filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)
+        }
+
+        .drop-shadow-sm {
+            --tw-drop-shadow: drop-shadow(0 1px 1px rgb(0 0 0 / 0.05));
+            filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)
+        }
+
+        .backdrop-blur-md {
+            --tw-backdrop-blur: blur(12px);
+            -webkit-backdrop-filter: var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);
+            backdrop-filter: var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)
+        }
+
+        .backdrop-blur-sm {
+            --tw-backdrop-blur: blur(4px);
+            -webkit-backdrop-filter: var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);
+            backdrop-filter: var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)
+        }
+
+        .transition-all {
+            transition-property: all;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+            transition-duration: 150ms
+        }
+
+        .transition-colors {
+            transition-property: color, background-color, border-color, fill, stroke, -webkit-text-decoration-color;
+            transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+            transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, -webkit-text-decoration-color;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+            transition-duration: 150ms
+        }
+
+        .transition-opacity {
+            transition-property: opacity;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+            transition-duration: 150ms
+        }
+
+        .transition-transform {
+            transition-property: transform;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+            transition-duration: 150ms
+        }
+
+        .duration-200 {
+            transition-duration: 200ms
+        }
+
+        .duration-300 {
+            transition-duration: 300ms
+        }
+
+        .hover\:scale-105:hover {
+            --tw-scale-x: 1.05;
+            --tw-scale-y: 1.05;
+            transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))
+        }
+
+        .hover\:border-gray-600:hover {
+            --tw-border-opacity: 1;
+            border-color: rgb(75 85 99 / var(--tw-border-opacity, 1))
+        }
+
+        .hover\:bg-gray-700:hover {
+            --tw-bg-opacity: 1;
+            background-color: rgb(55 65 81 / var(--tw-bg-opacity, 1))
+        }
+
+        .hover\:bg-gray-800:hover {
+            --tw-bg-opacity: 1;
+            background-color: rgb(31 41 55 / var(--tw-bg-opacity, 1))
+        }
+
+        .hover\:bg-radahn-hover:hover {
+            --tw-bg-opacity: 1;
+            background-color: rgb(185 28 28 / var(--tw-bg-opacity, 1))
+        }
+
+        .hover\:text-white:hover {
+            --tw-text-opacity: 1;
+            color: rgb(255 255 255 / var(--tw-text-opacity, 1))
+        }
+
+        .focus\:border-radahn-accent:focus {
+            --tw-border-opacity: 1;
+            border-color: rgb(220 38 38 / var(--tw-border-opacity, 1))
+        }
+
+        .focus\:outline-none:focus {
+            outline: 2px solid transparent;
+            outline-offset: 2px
+        }
+
+        .focus\:ring-1:focus {
+            --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);
+            --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color);
+            box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)
+        }
+
+        .focus\:ring-radahn-accent:focus {
+            --tw-ring-opacity: 1;
+            --tw-ring-color: rgb(220 38 38 / var(--tw-ring-opacity, 1))
+        }
+
+        .active\:scale-95:active {
+            --tw-scale-x: .95;
+            --tw-scale-y: .95;
+            transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))
+        }
+
+        .group:hover .group-hover\:text-white {
+            --tw-text-opacity: 1;
+            color: rgb(255 255 255 / var(--tw-text-opacity, 1))
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- 
+        ========================================
+                   DEV TOOLS PANEL
+        ========================================
+    -->
+    <div id="dev-tools">
+        <span id="minimize-btn" class="material-symbols-outlined" onclick="toggleDevTools()">remove</span>
+        <div id="dev-content">
+            <h4>NUI Dev Tools</h4>
+            <button class="dev-btn btn-toggle" onclick="mockToggleUI()">
+                <span class="material-symbols-outlined text-sm">power_settings_new</span>
+                Abrir / Cerrar UI
+            </button>
+            <button class="dev-btn btn-download" onclick="downloadSource()">
+                <span class="material-symbols-outlined text-sm">download</span>
+                Descargar Archivos
+            </button>
+            <div class="dev-status">Estado: <span id="ui-status-text">CERRADO</span></div>
+            <div class="mt-3 text-[10px] text-gray-500 leading-tight">
+                Simula eventos de Lua (Toggle) o descarga el código fuente para instalar.
+            </div>
+        </div>
+    </div>
+
+    <!-- 
+        ========================================
+                   APP CONTAINER
+        ========================================
+    -->
+    <div id="app-container"
+        class="w-[950px] h-[650px] bg-radahn-bg rounded-2xl shadow-2xl flex flex-col border border-gray-800 relative ring-1 ring-white/5">
+
+        <!-- Header -->
+        <header
+            class="p-6 border-b border-gray-800 flex justify-between items-center bg-radahn-surface/80 backdrop-blur-md shrink-0 rounded-t-2xl z-20">
+            <div>
+                <h1
+                    class="text-3xl font-extrabold text-radahn-accent tracking-tight uppercase drop-shadow-sm flex items-center gap-2">
+                    <span class="material-symbols-outlined text-3xl">swords</span> Radahn Advice
+                </h1>
+                <p class="text-radahn-muted text-xs font-mono tracking-widest mt-1 opacity-70 pl-1">ADMINISTRATION
+                    SYSTEM V.2.1</p>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <div class="flex bg-gray-900/80 p-1.5 rounded-lg gap-1 border border-gray-800 shadow-inner">
+                <button id="tab-btn-boards" onclick="switchTab('boards')"
+                    class="px-6 py-2 rounded-md text-sm font-bold transition-all duration-200 bg-radahn-accent text-white shadow-lg flex items-center gap-2">
+                    <span class="material-symbols-outlined text-base">dashboard</span>
+                    Tablones
+                </button>
+                <button id="tab-btn-players" onclick="switchTab('players')"
+                    class="px-6 py-2 rounded-md text-sm font-bold transition-all duration-200 text-radahn-muted hover:text-white hover:bg-gray-800 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-base">group</span>
+                    Jugadores
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-hidden p-6 bg-radahn-bg relative">
+
+            <!-- TAB: BOARDS -->
+            <div id="tab-boards" class="tab-content active">
+                <div class="flex justify-between items-center mb-5 shrink-0">
+                    <h2 class="text-xl text-white font-semibold flex items-center gap-2">
+                        <span class="material-symbols-outlined text-radahn-accent">grid_view</span>
+                        Tablones Activos
+                    </h2>
+                    <button onclick="openModal()"
+                        class="group flex items-center gap-2 px-5 py-2.5 rounded-full bg-radahn-accent hover:bg-radahn-hover text-white font-bold text-sm shadow-lg shadow-red-900/20 transition-all hover:scale-105 active:scale-95 border border-red-500">
+                        <span class="material-symbols-outlined text-lg">add</span>
+                        <span>CREAR TABLÓN</span>
+                    </button>
+                </div>
+
+                <div id="boards-list" class="flex-1 overflow-y-auto custom-scroll space-y-3 pr-2 pb-2">
+                    <!-- Dynamic Content -->
+                </div>
+            </div>
+
+            <!-- TAB: PLAYERS -->
+            <div id="tab-players" class="tab-content">
+                <!-- Filters Bar (Modified: Removed Select Board, Added Search) -->
+                <div
+                    class="flex items-center gap-4 mb-4 bg-gray-900/40 p-3 rounded-xl border border-gray-800 shrink-0 backdrop-blur-sm">
+                    <div class="w-1/2">
+                        <label
+                            class="block text-[10px] text-radahn-muted mb-1 uppercase font-bold tracking-wider">Buscar
+                            Jugador</label>
+                        <div class="relative group">
+                            <input type="text" id="player-search-input" oninput="filterPlayers()"
+                                placeholder="Nombre o ID..."
+                                class="w-full bg-radahn-surface text-white text-sm border border-gray-700 rounded-lg py-2.5 pl-9 pr-4 focus:outline-none focus:border-radahn-accent focus:ring-1 focus:ring-radahn-accent transition-colors hover:border-gray-600 placeholder-gray-600">
+                            <span
+                                class="material-symbols-outlined absolute left-3 top-2.5 text-gray-500 pointer-events-none text-lg group-hover:text-white transition-colors">search</span>
+                        </div>
+                    </div>
+
+                    <div class="flex-1 flex justify-end items-center gap-3">
+                        <div class="h-8 w-[1px] bg-gray-700"></div>
+                        <div class="text-right">
+                            <p class="text-white text-xs font-bold">PERMISOS GLOBALES</p>
+                            <p class="text-[10px] text-radahn-muted">Lista total de usuarios</p>
+                        </div>
+                        <div
+                            class="w-10 h-10 rounded-lg bg-gray-800 flex items-center justify-center border border-gray-700">
+                            <span class="material-symbols-outlined text-radahn-muted">manage_accounts</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table Header -->
+                <div
+                    class="grid grid-cols-12 gap-4 px-4 py-2 text-[10px] font-bold text-radahn-muted uppercase tracking-wider border-b border-gray-800 mb-2 shrink-0 select-none bg-gray-900/20 rounded-t-lg">
+                    <div class="col-span-5 pl-2">Identidad del Jugador</div>
+                    <div class="col-span-2 text-center">Estado</div>
+                    <div class="col-span-5 text-center">Nivel de Permiso</div>
+                </div>
+
+                <!-- List -->
+                <div id="players-list" class="flex-1 overflow-y-auto custom-scroll space-y-2 pr-2 pb-2">
+                    <!-- Dynamic Content -->
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Modal: Create Board -->
+        <div id="modal-create"
+            class="absolute bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+            <div id="modal-content"
+                class="bg-radahn-surface border border-gray-700 p-8 rounded-2xl w-96 shadow-2xl transform scale-95 transition-transform duration-300 relative overflow-hidden">
+                <!-- Decorative BG element -->
+                <div
+                    class="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-radahn-accent opacity-10 rounded-full blur-2xl pointer-events-none">
+                </div>
+
+                <div class="flex justify-between items-start mb-6 relative z-10">
+                    <h3 class="text-2xl font-bold text-white flex items-center gap-2">
+                        <span class="material-symbols-outlined text-radahn-accent">add_circle</span> Nuevo Tablón
+                    </h3>
+                    <button onclick="closeModal()"
+                        class="text-gray-500 hover:text-white transition-colors bg-gray-800 hover:bg-gray-700 rounded-full p-1">
+                        <span class="material-symbols-outlined text-lg">close</span>
+                    </button>
+                </div>
+
+                <div class="space-y-5 relative z-10">
+                    <div>
+                        <label
+                            class="block text-xs font-bold text-radahn-muted uppercase mb-1.5 tracking-wider">Nombre</label>
+                        <input type="text" id="input-board-name" placeholder="Ej. Tablón Criminal"
+                            class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-radahn-accent focus:ring-1 focus:ring-radahn-accent transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-radahn-muted uppercase mb-1.5 tracking-wider">Prop
+                            (Modelo)</label>
+                        <div class="relative">
+                            <input type="text" id="input-board-prop" value="prop_cork_board"
+                                class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 text-white font-mono text-sm focus:outline-none focus:border-radahn-accent focus:ring-1 focus:ring-radahn-accent transition-all pr-10">
+                            <span
+                                class="material-symbols-outlined absolute right-3 top-3 text-gray-500 text-lg js-replaced-missing-icon">radio_button_unchecked</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex gap-3 mt-8 pt-4 border-t border-gray-700/50 relative z-10">
+                    <button onclick="closeModal()"
+                        class="flex-1 px-4 py-2.5 rounded-lg bg-gray-800 text-gray-300 hover:bg-gray-700 transition-colors font-bold text-sm tracking-wide">CANCELAR</button>
+                    <button onclick="submitCreateBoard()"
+                        class="flex-1 px-4 py-2.5 rounded-lg bg-radahn-accent text-white hover:bg-radahn-hover transition-colors font-bold text-sm shadow-lg shadow-red-900/20 tracking-wide">CREAR</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 
+        ========================================
+                   LOGIC (script.js)
+        ========================================
+    -->
+    <script>
+        const RESOURCE_NAME = 'radahn_advice';
+
+        // --- MOCK DATA FOR DEV TOOLS ---
+        const MOCK_DATA = {
+            boards: [
+                { id: 1, name: 'Departamentos LSPD', prop: 'prop_cork_board' },
+                { id: 2, name: 'Cartel del Norte', prop: 'prop_planning_board_01' },
+                { id: 3, name: 'Hospital Central', prop: 'prop_tv_flat_01' }
+            ],
+            players: [
+                { id: 101, name: 'Marcus Fenix', isOnline: true, permission: 'allowed' },
+                { id: 102, name: 'Dominic Santiago', isOnline: true, permission: 'vip' },
+                { id: 103, name: 'Damon Baird', isOnline: false, permission: 'denied' },
+                { id: 104, name: 'Augustus Cole', isOnline: true, permission: 'allowed' },
+                { id: 105, name: 'Anya Stroud', isOnline: false, permission: 'vip' },
+                { id: 106, name: 'Carmine A.', isOnline: true, permission: 'denied' }
+            ]
+        };
+
+        // --- STATE ---
+        let state = { boards: [], players: [] };
+        let isUIVisible = false;
+
+        // ==========================================
+        //           COMMUNICATION (NUI)
+        // ==========================================
+
+        window.addEventListener('message', (event) => {
+            const data = event.data;
+
+            if (data.type === 'toggle_ui') {
+                if (data.show) {
+                    if (data.boards) state.boards = data.boards;
+                    if (data.players) state.players = data.players;
+                    openUI();
+                } else {
+                    closeNUI();
+                }
+            }
+            else if (data.type === 'update_data') {
+                if (data.boards) state.boards = data.boards;
+                if (data.players) state.players = data.players;
+                if (isUIVisible) {
+                    renderBoards();
+                    renderPlayers();
+                }
+            }
+        });
+
+        async function postNUI(event, data = {}) {
+            try {
+                await fetch(`https://${RESOURCE_NAME}/${event}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+                    body: JSON.stringify(data)
+                });
+            } catch (e) {
+                console.log(`[NUI Mock] Sent to Lua: ${event}`, data);
+            }
+        }
+
+        // ==========================================
+        //           CORE UI LOGIC
+        // ==========================================
+
+        function openUI() {
+            renderBoards();
+            renderPlayers();
+
+            const container = document.getElementById('app-container');
+            container.classList.add('visible');
+            isUIVisible = true;
+            updateDevStatus("ABIERTO");
+        }
+
+        function closeNUI() {
+            const container = document.getElementById('app-container');
+            container.classList.remove('visible');
+            isUIVisible = false;
+            updateDevStatus("CERRADO");
+
+            postNUI('closeUI');
+
+            setTimeout(() => {
+                if (!isUIVisible) resetInterface();
+            }, 300);
+        }
+
+        function resetInterface() {
+            document.getElementById('boards-list').innerHTML = '';
+            document.getElementById('players-list').innerHTML = '';
+            document.getElementById('input-board-name').value = '';
+            document.getElementById('player-search-input').value = ''; // Reset search
+            state = { boards: [], players: [] };
+            switchTab('boards');
+        }
+
+        document.onkeyup = (data) => {
+            if (data.which == 27 && isUIVisible) closeNUI();
+        };
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+
+            const btnBoards = document.getElementById('tab-btn-boards');
+            const btnPlayers = document.getElementById('tab-btn-players');
+
+            const inactiveClass = "px-6 py-2 rounded-md text-sm font-bold transition-all duration-200 text-radahn-muted hover:text-white hover:bg-gray-800 flex items-center gap-2";
+            const activeClass = "px-6 py-2 rounded-md text-sm font-bold transition-all duration-200 bg-radahn-accent text-white shadow-lg flex items-center gap-2";
+
+            btnBoards.className = inactiveClass;
+            btnPlayers.className = inactiveClass;
+
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+            document.getElementById(`tab-btn-${tabName}`).className = activeClass;
+        }
+
+        // ==========================================
+        //           RENDERERS & FILTERS
+        // ==========================================
+
+        function filterPlayers() {
+            const term = document.getElementById('player-search-input').value.toLowerCase();
+            renderPlayers(term);
+        }
+
+        function renderBoards() {
+            const list = document.getElementById('boards-list');
+            list.innerHTML = '';
+            state.boards.forEach(board => {
+                const item = document.createElement('div');
+                item.className = "bg-radahn-surface p-4 rounded-xl border border-gray-700 flex justify-between items-center group hover:border-radahn-accent transition-all duration-200 shadow-sm hover:shadow-md hover:bg-[#2a2a2a]";
+                item.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-lg bg-gray-800 flex items-center justify-center text-radahn-accent shadow-inner border border-gray-700">
+                            <span class="material-symbols-outlined text-2xl">table_chart</span>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-gray-200 text-base group-hover:text-white transition-colors">${board.name}</h3>
+                            <div class="flex items-center gap-1 mt-1">
+                                <span class="material-symbols-outlined text-[10px] text-radahn-muted">view_in_ar</span>
+                                <span class="text-[10px] text-radahn-muted font-mono tracking-wide uppercase">${board.prop}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="deleteBoard(${board.id})" class="opacity-0 group-hover:opacity-100 w-9 h-9 flex items-center justify-center rounded-lg bg-gray-800 text-gray-400 hover:bg-red-500 hover:text-white transition-all transform translate-x-2 group-hover:translate-x-0 border border-gray-700 hover:border-red-400">
+                        <span class="material-symbols-outlined text-lg">delete</span>
+                    </button>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function renderPlayers(filterTerm = '') {
+            const list = document.getElementById('players-list');
+            list.innerHTML = '';
+
+            const filteredPlayers = state.players.filter(player =>
+                player.name.toLowerCase().includes(filterTerm) ||
+                player.id.toString().includes(filterTerm)
+            );
+
+            if (filteredPlayers.length === 0) {
+                list.innerHTML = `
+                    <div class="flex flex-col items-center justify-center h-40 text-radahn-muted opacity-50">
+                        <span class="material-symbols-outlined text-4xl mb-2">search_off</span>
+                        <span class="text-xs font-bold uppercase">No se encontraron jugadores</span>
+                    </div>
+                `;
+                return;
+            }
+
+            filteredPlayers.forEach(player => {
+                const item = document.createElement('div');
+                item.className = "grid grid-cols-12 gap-4 items-center bg-radahn-surface/40 p-3 rounded-lg border border-transparent hover:border-gray-700 hover:bg-radahn-surface transition-all group";
+
+                const isOnline = player.isOnline;
+                const statusDot = isOnline ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]' : 'bg-gray-600';
+                const statusText = isOnline ? 'ONLINE' : 'OFFLINE';
+                const statusClass = isOnline ? 'text-green-400' : 'text-gray-500';
+
+                const getBtnClass = (type) => {
+                    let cls = "status-btn w-full py-1.5 rounded-md text-[10px] font-bold tracking-wider uppercase ";
+                    if (player.permission === type) cls += `active ${type}`;
+                    return cls;
+                };
+
+                item.innerHTML = `
+                    <div class="col-span-5 flex items-center gap-3 pl-2">
+                        <div class="relative">
+                            <div class="w-9 h-9 rounded-full bg-gray-800 flex items-center justify-center text-xs font-bold text-white border border-gray-600 shadow-sm group-hover:border-gray-500 transition-colors">
+                                ${player.name.substring(0, 2).toUpperCase()}
+                            </div>
+                            <div class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-radahn-surface ${statusDot}"></div>
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="text-sm font-semibold text-gray-200 leading-tight group-hover:text-white">${player.name}</span>
+                            <span class="text-[10px] text-radahn-muted">ID: <span class="font-mono text-gray-400">${player.id}</span></span>
+                        </div>
+                    </div>
+                    <div class="col-span-2 text-center">
+                        <span class="text-[10px] font-bold tracking-widest ${statusClass}">${statusText}</span>
+                    </div>
+                    <div class="col-span-5 flex justify-end gap-2 pr-2">
+                        <button onclick="setPermission(${player.id}, 'allowed')" class="${getBtnClass('allowed')}">Permitido</button>
+                        <button onclick="setPermission(${player.id}, 'vip')" class="${getBtnClass('vip')}">VIP</button>
+                        <button onclick="setPermission(${player.id}, 'denied')" class="${getBtnClass('denied')}">Denegado</button>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        // ==========================================
+        //           ACTIONS
+        // ==========================================
+        const modal = document.getElementById('modal-create');
+        const modalContent = document.getElementById('modal-content');
+
+        function openModal() {
+            modal.classList.remove('pointer-events-none', 'opacity-0');
+            modalContent.classList.remove('scale-95');
+            modalContent.classList.add('scale-100');
+        }
+
+        function closeModal() {
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            modalContent.classList.remove('scale-100');
+            modalContent.classList.add('scale-95');
+        }
+
+        function submitCreateBoard() {
+            const name = document.getElementById('input-board-name').value;
+            const prop = document.getElementById('input-board-prop').value;
+            if (!name) return;
+
+            state.boards.push({ id: Date.now(), name, prop });
+            renderBoards();
+            closeModal();
+            postNUI('createBoard', { name, prop });
+        }
+
+        function deleteBoard(id) {
+            state.boards = state.boards.filter(b => b.id !== id);
+            renderBoards();
+            postNUI('deleteBoard', { boardId: id });
+        }
+
+        function setPermission(playerId, permission) {
+            const p = state.players.find(x => x.id === playerId);
+            if (p) {
+                p.permission = permission;
+
+                // Mantener el filtro activo si hay texto en la búsqueda
+                const searchTerm = document.getElementById('player-search-input').value.toLowerCase();
+                renderPlayers(searchTerm);
+
+                postNUI('updatePermission', { playerId, permission });
+            }
+        }
+
+        // ==========================================
+        //           DEV TOOLS LOGIC
+        // ==========================================
+
+        function toggleDevTools() {
+            const container = document.getElementById('dev-tools');
+            const icon = document.getElementById('minimize-btn');
+            container.classList.toggle('minimized');
+            icon.textContent = container.classList.contains('minimized') ? 'add' : 'remove';
+        }
+
+        function updateDevStatus(text) {
+            document.getElementById('ui-status-text').innerText = text;
+            document.getElementById('ui-status-text').style.color = text === "ABIERTO" ? "#4ade80" : "#f87171";
+        }
+
+        function mockToggleUI() {
+            if (isUIVisible) {
+                closeNUI();
+            } else {
+                const event = new MessageEvent('message', {
+                    data: {
+                        type: 'toggle_ui',
+                        show: true,
+                        boards: MOCK_DATA.boards,
+                        players: MOCK_DATA.players
+                    }
+                });
+                window.dispatchEvent(event);
+            }
+        }
+
+        function downloadSource() {
+            const htmlContent = document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'nui_interface.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            console.log("%c[DEV] Descarga iniciada.", "color: #4ade80; font-weight: bold;");
+        }
+
+    </script>
+
+</body>
+
+</html>
