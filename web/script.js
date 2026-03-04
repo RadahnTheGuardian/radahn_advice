@@ -12,6 +12,8 @@ const CONFIG = {
         vip: { label: 'VIP', canPost: true, canImage: true, canEditAny: false },
         admin: { label: 'Admin', canPost: true, canImage: true, canEditAny: true }
     },
+    allowPreviewWithoutImagePermission: false,
+    standalonePreview: false,
     locations: {
         police: { name: "TABLÓN LSPD", logoQuery: "GTA V Los Santos Police Dept logo badge transparent" },
         hospital: { name: "TABLÓN EMS", logoQuery: "GTA V EMS Mount Zonah logo symbol transparent" }
@@ -679,14 +681,14 @@ const app = {
 				</div>
 
 				<!-- MODAL EDITOR -->
-				<div id="modal-create" class="hidden fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-					<div id="editor-paper" class="bg-[#fdfbf7] shadow-2xl rounded-sm transform rotate-1 flex flex-col relative border border-gray-300 transition-all duration-300">
+                <div id="modal-create" class="hidden fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-4 overflow-y-auto">
+                    <div id="editor-paper" class="bg-[#fdfbf7] shadow-2xl rounded-sm transform rotate-1 flex flex-col relative border border-gray-300 transition-all duration-300 max-h-[90vh] overflow-hidden min-h-0">
                          <div class="pin pin--red"></div>
 						 <div class="bg-gray-100 p-3 border-b border-gray-300 flex justify-between items-center shadow-sm h-12 shrink-0">
 							<h3 class="font-typewriter font-bold text-gray-700 uppercase tracking-widest text-sm" id="modal-title">Redactar</h3>
 							<button onclick="app.closeModals()" class="text-gray-400 hover:text-red-600 transition-colors"><span class="material-symbols-outlined">close</span></button>
 						 </div>
-						 <div class="p-6 flex-grow overflow-hidden flex flex-col bg-[url('https://www.transparenttextures.com/patterns/lined-paper.png')]">
+                         <div class="p-6 flex-grow min-h-0 overflow-hidden flex flex-col bg-[url('https://www.transparenttextures.com/patterns/lined-paper.png')]">
 							<input type="hidden" id="edit-slot-idx"><input type="hidden" id="is-edit-mode" value="false">
 
                             <!-- TOOLBAR (Formato) -->
@@ -901,11 +903,11 @@ const app = {
         document.getElementById('edit-slot-idx').value = idx;
         document.getElementById('is-edit-mode').value = 'false';
 
-        paper.className = "bg-[#fdfbf7] shadow-2xl rounded-sm transform rotate-1 flex flex-col relative border border-gray-300 transition-all duration-300";
+        paper.className = "bg-[#fdfbf7] shadow-2xl rounded-sm transform rotate-1 flex flex-col relative border border-gray-300 transition-all duration-300 max-h-[90vh] overflow-hidden min-h-0";
         if (isVertical) {
             paper.classList.add('w-[450px]', 'aspect-[210/297]', 'max-h-[80vh]');
         } else {
-            paper.classList.add('w-[800px]', 'aspect-[297/210]', 'max-w-[90vw]');
+            paper.classList.add('w-[800px]', 'aspect-[297/210]', 'max-w-[90vw]', 'max-h-[80vh]');
         }
 
 		const imgInput = document.getElementById('inp-content-image');
@@ -916,11 +918,14 @@ const app = {
 		app.updateImagePreview('');
 		document.getElementById('modal-create').dataset.type = 'mixed';
 
-        if (role.canImage) {
+        const canUseImageInput = role.canImage || CONFIG.allowPreviewWithoutImagePermission;
+        if (canUseImageInput) {
             if (imgBlock) imgBlock.classList.remove('hidden');
             imgInput.disabled = false;
             imgInput.readOnly = false;
-            imgInput.placeholder = 'URL de la imagen (opcional)...';
+            imgInput.placeholder = role.canImage
+                ? 'URL de la imagen (opcional)...'
+                : 'Vista previa de imagen (no publicable para este rol).';
         } else {
             // Solo texto: ocultamos por completo la sección de imagen
             if (imgBlock) imgBlock.classList.add('hidden');
@@ -934,7 +939,7 @@ const app = {
 
     updateImagePreview: (url) => {
         const role = CONFIG.roles[normalizeRole(state.role)] || CONFIG.roles.user;
-        if (!role.canImage) {
+        if (!role.canImage && !CONFIG.allowPreviewWithoutImagePermission) {
             const img = document.getElementById('preview-img');
             const lbl = document.getElementById('preview-lbl');
             const inp = document.getElementById('inp-content-image');
@@ -1718,10 +1723,46 @@ window.addEventListener('message', (event) => {
 
 // Handshake: avisa al cliente que la NUI cargó
 document.addEventListener('DOMContentLoaded', async () => {
-    await nuiPost('ready', { ts: Date.now(), version: 1 });
+    const isStandaloneBrowser = (typeof GetParentResourceName !== 'function');
+
+    if (!isStandaloneBrowser) {
+        await nuiPost('ready', { ts: Date.now(), version: 1 });
+    }
     // No pedimos requestState aquí: si no existe el boardId por defecto
     // (ej. 'police' cuando no hay placeholders), el server devolverá 'boardId inválido'.
     // El estado real se solicita al abrir (msg.action === 'toggle' con show=true).
+
+    if (CONFIG.standalonePreview && isStandaloneBrowser) {
+        state.role = 'vip';
+        state.location = 'police';
+        state.board = {
+            id: 'police',
+            label: 'TABLÓN LSPD (PREVIEW)',
+            data: { logoFile: '' }
+        };
+        if (!state.ads[state.location]) state.ads[state.location] = {};
+
+        state.ads[state.location][0] = {
+            boardId: state.location,
+            index: 0,
+            author: 'Sistema',
+            imageUrl: 'https://images.unsplash.com/photo-1520209759809-a9bcb6cb3241?auto=format&fit=crop&w=900&q=70',
+            contentModel: {
+                v: 1,
+                blocks: [
+                    {
+                        runs: [
+                            { text: 'Vista previa activa en navegador.', b: true, i: false, sz: 2, a: 'center' },
+                            { text: '\nAquí puedes probar imagen + texto sin abrir FiveM.', b: false, i: false, sz: 1, a: null }
+                        ]
+                    }
+                ]
+            }
+        };
+
+        app.toggleUI(true);
+        app.toast('Preview', 'Modo navegador activado.', 'success');
+    }
 });
 
 document.addEventListener('keydown', (e) => {
